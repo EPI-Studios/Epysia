@@ -172,6 +172,9 @@ public final class EpysiaEngine implements StageConfigurer, EngineServices, Scen
         if (renderSystem instanceof PostProcessSystem postProcess) {
             postProcess.settings().copyFrom(detachedPostProcessSettings);
         }
+        if (initialized) {
+            linkDepthPrepassToTargets();
+        }
     }
 
     @Override

@@ -558,6 +558,9 @@ public final class PostProcessSystem implements RenderSystem {
             publishSceneTextures();
             bindStageTargets();
             ssao.onResize(sceneDepthTexture, activeNormalTexture(), targetWidth, targetHeight);
+            backend.destroy(tonemapBindings);
+            backend.destroy(antiAliasBindings);
+            createBindings();
         }
     }
 
