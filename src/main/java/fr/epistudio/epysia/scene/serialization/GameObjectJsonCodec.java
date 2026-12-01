@@ -201,7 +201,14 @@ public final class GameObjectJsonCodec {
                     .ifPresent(renderer -> replaceMaterialPlaceholders(renderer, services));
             gameObject.getComponent(MultiMeshRenderer.class)
                     .ifPresent(renderer -> renderer.material()
-                            .ifPresent(material -> renderer.setMaterial(resolveMaterial(material, services))));
+                            .ifPresent(material -> replaceMaterial(renderer, material, services)));
+        }
+    }
+
+    private void replaceMaterial(MultiMeshRenderer renderer, Material material, EngineServices services) {
+        Material resolved = resolveMaterial(material, services);
+        if (resolved != material) {
+            renderer.setMaterial(resolved);
         }
     }
 
