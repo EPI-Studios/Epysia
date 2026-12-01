@@ -1,6 +1,7 @@
 package fr.epistudio.epysia.input;
 
 import fr.epistudio.epysia.input.gamepad.GamepadPoller;
+import fr.epistudio.epysia.input.gamepad.GamepadRumble;
 import fr.epistudio.epysia.input.gamepad.GamepadState;
 
 import java.util.Arrays;
@@ -236,6 +237,7 @@ public final class MutableInputState implements InputState {
 
     public void pollGamepads() {
         gamepadPoller.poll();
+        GamepadRumble.shared().update();
     }
 
     public void advanceFrame() {
