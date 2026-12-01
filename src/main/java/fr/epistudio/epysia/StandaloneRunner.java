@@ -260,6 +260,7 @@ public final class StandaloneRunner {
             updateCameraAspect(activeCameras, window.framebufferWidth(), window.framebufferHeight());
             engine.render(activeCameras, RenderTargetHandle.SCREEN, interpolationAlpha);
             frameCapture.ifPresent(FrameCaptureSchedule::onFrameRendered);
+            engine.presentFrames(interpolationAlpha);
             engine.profiler().begin(FrameProfiler.SWAP_BUFFERS_SECTION);
             window.swapBuffers();
             engine.profiler().end();

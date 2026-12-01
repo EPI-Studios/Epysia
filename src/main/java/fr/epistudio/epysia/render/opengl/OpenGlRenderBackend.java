@@ -193,6 +193,13 @@ import static org.lwjgl.opengl.GL30.glDeleteFramebuffers;
 import static org.lwjgl.opengl.GL30.glDeleteVertexArrays;
 import static org.lwjgl.opengl.GL30.glFramebufferTexture2D;
 import static org.lwjgl.opengl.GL30.glGenFramebuffers;
+import static org.lwjgl.opengl.GL30.glBlitFramebuffer;
+import static org.lwjgl.opengl.GL30.GL_DRAW_FRAMEBUFFER;
+import static org.lwjgl.opengl.GL30.GL_READ_FRAMEBUFFER;
+import static org.lwjgl.opengl.GL11.glFlush;
+import static org.lwjgl.glfw.GLFW.glfwGetCurrentContext;
+import static org.lwjgl.glfw.GLFW.glfwMakeContextCurrent;
+import static org.lwjgl.glfw.GLFW.glfwSwapBuffers;
 import static org.lwjgl.opengl.GL30.glGenVertexArrays;
 import static org.lwjgl.opengl.GL11.glDrawBuffer;
 import static org.lwjgl.opengl.GL11.glReadBuffer;
@@ -243,6 +250,7 @@ public final class OpenGlRenderBackend implements RenderBackend {
     private final Map<Long, BufferResource> buffers = new HashMap<>();
     private final Map<Long, TextureResource> textures = new HashMap<>();
     private final Map<Long, RenderTargetResource> renderTargets = new HashMap<>();
+    private final Map<Long, Integer> windowReadFramebuffers = new HashMap<>();
     private static final boolean TRACK_BINDING_SETS =
             Boolean.getBoolean("epysia.trackBindingSets");
 
@@ -1490,6 +1498,42 @@ public final class OpenGlRenderBackend implements RenderBackend {
         profileFrameSlot = (profileFrameSlot + 1) % PROFILE_FRAME_LAG;
         ringFrameFences[ringFrameSlot] = glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
         ringFrameSlot = (ringFrameSlot + 1) % BufferResource.RING_SLOTS;
+    }
+
+    @Override
+    public boolean presentToWindow(TextureHandle texture, long nativeWindow, int width, int height) {
+        TextureResource resource = textures.get(texture.id());
+        if (resource == null || nativeWindow == 0L) {
+            return false;
+        }
+        long owner = glfwGetCurrentContext();
+        glFlush();
+        glfwMakeContextCurrent(nativeWindow);
+        Integer framebuffer = windowReadFramebuffers.get(nativeWindow);
+        if (framebuffer == null) {
+            framebuffer = glGenFramebuffers();
+            windowReadFramebuffers.put(nativeWindow, framebuffer);
+        }
+        glBindFramebuffer(GL_READ_FRAMEBUFFER, framebuffer);
+        glFramebufferTexture2D(GL_READ_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, resource.textureId(), 0);
+        glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
+        glBlitFramebuffer(0, 0, resource.width(), resource.height(), 0, 0, width, height,
+                GL_COLOR_BUFFER_BIT, GL_LINEAR);
+        glfwSwapBuffers(nativeWindow);
+        glfwMakeContextCurrent(owner);
+        return true;
+    }
+
+    @Override
+    public void releaseWindow(long nativeWindow) {
+        Integer framebuffer = windowReadFramebuffers.remove(nativeWindow);
+        if (framebuffer == null) {
+            return;
+        }
+        long owner = glfwGetCurrentContext();
+        glfwMakeContextCurrent(nativeWindow);
+        glDeleteFramebuffers(framebuffer);
+        glfwMakeContextCurrent(owner);
     }
 
     @Override

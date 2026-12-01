@@ -120,4 +120,11 @@ public interface RenderBackend {
     PixelColor readPixelFloat(RenderTargetHandle target, int x, int y);
 
     void readPixelsRgba(RenderTargetHandle target, int x, int y, int width, int height, ByteBuffer destination);
+
+    default boolean presentToWindow(TextureHandle texture, long nativeWindow, int width, int height) {
+        return false;
+    }
+
+    default void releaseWindow(long nativeWindow) {
+    }
 }

@@ -85,6 +85,7 @@ public final class EpysiaEngine implements StageConfigurer, EngineServices, Scen
     private final SystemRegistryImpl systemRegistry = new SystemRegistryImpl();
     private final List<RenderSystem> renderSystems = new ArrayList<>();
     private final List<PreRenderPass> preRenderPasses = new ArrayList<>();
+    private final List<FramePresenter> framePresenters = new ArrayList<>();
     private boolean capturing;
     private final List<String> renderSystemSectionNames = new ArrayList<>();
     private final Frame frame = new Frame();
@@ -407,6 +408,22 @@ public final class EpysiaEngine implements StageConfigurer, EngineServices, Scen
             return Optional.empty();
         }
         return pickingPass.pickAt(activeScene, camera, x, y, width, height, renderBackend);
+    }
+
+    public void addFramePresenter(FramePresenter presenter) {
+        if (!framePresenters.contains(presenter)) {
+            framePresenters.add(presenter);
+        }
+    }
+
+    public void removeFramePresenter(FramePresenter presenter) {
+        framePresenters.remove(presenter);
+    }
+
+    public void presentFrames(float interpolationAlpha) {
+        for (int index = 0; index < framePresenters.size(); index++) {
+            framePresenters.get(index).presentFrame(this, interpolationAlpha);
+        }
     }
 
     @Override

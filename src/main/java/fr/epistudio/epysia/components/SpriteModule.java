@@ -16,5 +16,6 @@ public final class SpriteModule implements EngineModule {
         registry.add(new FollowTransformSystem());
         registry.add(new Camera2DSystem());
         registry.add(new CameraTextureSystem());
+        registry.add(new WindowViewSystem());
     }
 }
