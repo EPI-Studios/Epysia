@@ -2,6 +2,7 @@ package fr.epistudio.epysia.scene.serialization;
 
 import fr.epistudio.epysia.render.postfx.PostProcessSettings;
 import fr.epistudio.epysia.render.postfx.StretchAspect;
+import fr.epistudio.epysia.render.postfx.TonemapMode;
 
 import java.util.List;
 import java.util.Map;
@@ -40,6 +41,12 @@ public final class PostProcessSettingsJsonCodec {
                 .key("pixelPerfectAspect").valueString(settings.pixelPerfectAspect().name())
                 .key("antiAliasingEnabled").valueBoolean(settings.antiAliasingEnabled())
                 .key("fogShaderPath").valueString(settings.fogShaderPath())
+                .key("tonemapMode").valueString(settings.tonemapMode().name())
+                .key("agxContrast").valueNumber(settings.agxContrast())
+                .key("agxWhite").valueNumber(settings.agxWhite())
+                .key("adjustmentBrightness").valueNumber(settings.adjustmentBrightness())
+                .key("adjustmentContrast").valueNumber(settings.adjustmentContrast())
+                .key("adjustmentSaturation").valueNumber(settings.adjustmentSaturation())
                 .endObject();
     }
 
@@ -63,6 +70,13 @@ public final class PostProcessSettingsJsonCodec {
         settings.setAntiAliasingEnabled(flag(root, "antiAliasingEnabled", defaults.antiAliasingEnabled()));
         settings.setFogShaderPath(root.get("fogShaderPath") instanceof String path ? path
                 : defaults.fogShaderPath());
+        settings.setTonemapMode(root.get("tonemapMode") instanceof String mode
+                ? TonemapMode.valueOf(mode) : defaults.tonemapMode());
+        settings.setAgx(number(root, "agxContrast", defaults.agxContrast()),
+                number(root, "agxWhite", defaults.agxWhite()));
+        settings.setAdjustments(number(root, "adjustmentBrightness", defaults.adjustmentBrightness()),
+                number(root, "adjustmentContrast", defaults.adjustmentContrast()),
+                number(root, "adjustmentSaturation", defaults.adjustmentSaturation()));
     }
 
     private void readFog(Map<String, Object> root, PostProcessSettings settings, PostProcessSettings defaults) {

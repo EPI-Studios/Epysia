@@ -58,7 +58,8 @@ public final class PostProcessSystem implements RenderSystem {
     private static final String DEFAULT_FRAGMENT_PATH = "post.frag.glsl";
     private static final String FXAA_FRAGMENT_PATH = "postfx/fxaa.frag.glsl";
     private static final String BLIT_FRAGMENT_PATH = "postfx/blit.frag.glsl";
-    private static final int UBO_SIZE = 176;
+    private static final int UBO_SIZE = 208;
+    private static final float AGX_CROSSOVER = 0.18f;
     private static final float DEFAULT_NEAR_PLANE = 0.1f;
     private static final float DEFAULT_FAR_PLANE = 100.0f;
     private static final RenderState PASS_STATE = new RenderState(
@@ -574,8 +575,23 @@ public final class PostProcessSystem implements RenderSystem {
         writeFogParameters(camera, alpha);
         writeInverseViewProjection(camera, alpha);
         writeEffectParameters(camera);
+        writeTonemapParameters();
         uboScratch.flip();
         backend.writeBuffer(postUbo, uboScratch, 0L);
+    }
+
+    private void writeTonemapParameters() {
+        float contrast = settings.agxContrast();
+        float toe = (1.0f / AGX_CROSSOVER - 1.0f) * (float) Math.pow(AGX_CROSSOVER, contrast);
+        float slopeDenominator = (float) Math.pow(AGX_CROSSOVER, contrast) + toe;
+        float slope = contrast * (float) Math.pow(AGX_CROSSOVER, contrast - 1.0f) * toe
+                / (slopeDenominator * slopeDenominator);
+        float shoulderMaximum = 1.0f - AGX_CROSSOVER;
+        float highClip = settings.agxWhite() - AGX_CROSSOVER;
+        float shoulderWidth = highClip * highClip / shoulderMaximum * slope;
+        uboScratch.putFloat(settings.tonemapMode().ordinal()).putFloat(contrast).putFloat(toe).putFloat(slope);
+        uboScratch.putFloat(shoulderWidth).putFloat(settings.adjustmentBrightness())
+                .putFloat(settings.adjustmentContrast()).putFloat(settings.adjustmentSaturation());
     }
 
     private void writeEffectParameters(Camera3D camera) {

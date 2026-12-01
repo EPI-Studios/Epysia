@@ -16,6 +16,8 @@ layout(std140, binding = 1) uniform PostUbo {
     vec4 cameraPosition;
     mat4 inverseViewProjection;
     vec4 effectParams;
+    vec4 tonemapParams;
+    vec4 adjustmentParams;
 } post;
 
 out vec4 outColor;
@@ -119,6 +121,45 @@ vec3 applyFog(vec3 color, vec2 uv, float strength) {
 #endif
 }
 
+const float AGX_CROSSOVER = 0.18;
+
+vec3 agxCurve(vec3 x) {
+    float shoulderMaximum = 1.0 - AGX_CROSSOVER;
+    vec3 s = x - AGX_CROSSOVER;
+    vec3 slopeS = post.tonemapParams.w * s;
+    s = slopeS * (1.0 + s / post.adjustmentParams.x) / (1.0 + slopeS / shoulderMaximum);
+    s += AGX_CROSSOVER;
+    vec3 t = pow(x, vec3(post.tonemapParams.y));
+    t = t / (t + post.tonemapParams.z);
+    return mix(s, t, lessThan(x, vec3(AGX_CROSSOVER)));
+}
+
+vec3 agxTonemap(vec3 color) {
+    const mat3 inset = mat3(
+        0.544814746488245, 0.140416948464053, 0.0888104196149096,
+        0.373787398372697, 0.754137554567394, 0.178871756420858,
+        0.0813978551390581, 0.105445496968552, 0.732317823964232);
+    const mat3 outset = mat3(
+        1.96488741169489, -0.299313364904742, -0.164352742528393,
+        -0.855988495690215, 1.32639796461980, -0.238183969428088,
+        -0.108898916004672, -0.0270845997150571, 1.40253671195648);
+    color = inset * max(color, vec3(0.0));
+    color = agxCurve(color);
+    color = min(vec3(1.0), color);
+    return outset * color;
+}
+
+vec3 applyTonemap(vec3 color) {
+    int mode = int(post.tonemapParams.x + 0.5);
+    if (mode == 1) {
+        return clamp(agxTonemap(color), 0.0, 1.0);
+    }
+    if (mode == 2) {
+        return clamp(color, 0.0, 1.0);
+    }
+    return acesFilmTonemap(color);
+}
+
 void main() {
     vec3 color = texture(sceneColor, vertexUv).rgb;
 
@@ -139,7 +180,7 @@ void main() {
     }
 
     color *= max(post.gradeParams.y, 0.0);
-    color = acesFilmTonemap(color);
+    color = applyTonemap(color);
     color = pow(color, vec3(post.gradeParams.x));
 
     vec2 centered = vertexUv * 2.0 - 1.0;
@@ -147,6 +188,10 @@ void main() {
     float vignette = clamp(1.0 - radial * post.vignetteParams.x, 0.0, 1.0);
     color *= vignette;
 
+    color *= post.adjustmentParams.y;
     color = linearToSrgb(color);
+    color = mix(vec3(0.5), color, post.adjustmentParams.z);
+    color = mix(vec3(dot(vec3(1.0), color) / 3.0), color, post.adjustmentParams.w);
+    color = clamp(color, 0.0, 1.0);
     outColor = vec4(color, dot(color, vec3(0.299, 0.587, 0.114)));
 }

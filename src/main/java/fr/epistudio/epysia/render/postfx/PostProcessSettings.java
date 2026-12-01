@@ -7,6 +7,12 @@ public final class PostProcessSettings {
     private float vignetteStrength = 0.45f;
     private float gradeGamma = 1.0f;
     private float gradeExposure = 1.0f;
+    private TonemapMode tonemapMode = TonemapMode.ACES;
+    private float agxContrast = 1.25f;
+    private float agxWhite = 16.29f;
+    private float adjustmentBrightness = 1.0f;
+    private float adjustmentContrast = 1.0f;
+    private float adjustmentSaturation = 1.0f;
     private boolean fogEnabled = false;
     private final Vector3f fogColor = new Vector3f(0.55f, 0.58f, 0.62f);
     private float fogDistanceDensity = 0.05f;
@@ -67,6 +73,12 @@ public final class PostProcessSettings {
         vignetteStrength = other.vignetteStrength;
         gradeGamma = other.gradeGamma;
         gradeExposure = other.gradeExposure;
+        tonemapMode = other.tonemapMode;
+        agxContrast = other.agxContrast;
+        agxWhite = other.agxWhite;
+        adjustmentBrightness = other.adjustmentBrightness;
+        adjustmentContrast = other.adjustmentContrast;
+        adjustmentSaturation = other.adjustmentSaturation;
         fogEnabled = other.fogEnabled;
         fogColor.set(other.fogColor);
         copyFogShape(other);
@@ -257,6 +269,48 @@ public final class PostProcessSettings {
 
     public PostProcessSettings setGradeExposure(float value) {
         this.gradeExposure = value;
+        return this;
+    }
+
+    public TonemapMode tonemapMode() {
+        return tonemapMode;
+    }
+
+    public PostProcessSettings setTonemapMode(TonemapMode value) {
+        this.tonemapMode = value;
+        return this;
+    }
+
+    public float agxContrast() {
+        return agxContrast;
+    }
+
+    public float agxWhite() {
+        return agxWhite;
+    }
+
+    public PostProcessSettings setAgx(float contrast, float white) {
+        this.agxContrast = Math.max(0.01f, contrast);
+        this.agxWhite = Math.max(2.0f, white);
+        return this;
+    }
+
+    public float adjustmentBrightness() {
+        return adjustmentBrightness;
+    }
+
+    public float adjustmentContrast() {
+        return adjustmentContrast;
+    }
+
+    public float adjustmentSaturation() {
+        return adjustmentSaturation;
+    }
+
+    public PostProcessSettings setAdjustments(float brightness, float contrast, float saturation) {
+        this.adjustmentBrightness = brightness;
+        this.adjustmentContrast = contrast;
+        this.adjustmentSaturation = saturation;
         return this;
     }
 
