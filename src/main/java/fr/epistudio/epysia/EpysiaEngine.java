@@ -39,6 +39,7 @@ import fr.epistudio.epysia.render.backend.PassClear;
 import fr.epistudio.epysia.render.backend.RenderBackend;
 import fr.epistudio.epysia.render.PreRenderPass;
 import fr.epistudio.epysia.render.SceneCapture;
+import fr.epistudio.epysia.render.ViewOverlay;
 import fr.epistudio.epysia.render.backend.RenderTargetHandle;
 import fr.epistudio.epysia.render.backend.TextureHandle;
 import fr.epistudio.epysia.profiling.FrameProfiler;
@@ -453,13 +454,18 @@ public final class EpysiaEngine implements StageConfigurer, EngineServices, Scen
     }
 
     public void render(List<Camera3D> activeCameras, RenderTargetHandle screenTarget, float interpolationAlpha) {
+        render(activeCameras, screenTarget, interpolationAlpha, ViewOverlay.screen());
+    }
+
+    public void render(List<Camera3D> activeCameras, RenderTargetHandle screenTarget, float interpolationAlpha,
+                       ViewOverlay overlay) {
         runPreRenderPasses(interpolationAlpha);
         profiler.begin(FrameProfiler.RENDER_SECTION);
         resolveTransforms(interpolationAlpha);
         frame.reset();
         renderBackend.beginFrame();
         collectRenderSystems(RenderContext.of(activeCameras, screenTarget, interpolationAlpha,
-                animationClock.generation()));
+                animationClock.generation(), overlay));
         profiler.begin(FrameProfiler.DRAIN_SECTION);
         drainStages(screenTarget);
         renderBackend.endFrame();

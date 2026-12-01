@@ -132,7 +132,8 @@ public final class TextRenderSystem implements RenderSystem {
         vertexScratch.clear();
         indexScratch.clear();
         int quadCount = 0;
-        for (DefaultHud.Entry entry : engine.hudEntries().entries()) {
+        List<DefaultHud.Entry> entries = context.overlay().texts().orElse(engine.hudEntries().entries());
+        for (DefaultHud.Entry entry : entries) {
             if (entry.pixelSize() != DefaultHud.DEFAULT_PIXEL_SIZE) {
                 float offset = Math.max(1.0f, entry.pixelSize() * SHADOW_OFFSET_RATIO);
                 quadCount = appendText(entry, entry.x() + offset, entry.y() + offset, 0.0f, 0.0f, 0.0f, quadCount);
@@ -146,7 +147,7 @@ public final class TextRenderSystem implements RenderSystem {
         indexScratch.flip();
         backend.writeBuffer(vertexBuffer, vertexScratch, 0L);
         backend.writeBuffer(indexBuffer, indexScratch, 0L);
-        writeUbo();
+        writeUbo(context);
         frame.submit(RenderPasses.UI, DrawCommand.withIndexCount(pipeline, mesh, bindings, quadCount * INDICES_PER_QUAD));
     }
 
@@ -197,9 +198,15 @@ public final class TextRenderSystem implements RenderSystem {
         indexScratch.putInt(base).putInt(base + 2).putInt(base + 3);
     }
 
-    private void writeUbo() {
+    private void writeUbo(RenderContext context) {
+        int viewWidth = window.framebufferWidth();
+        int viewHeight = window.framebufferHeight();
+        if (context.overlay().width() > 0 && context.overlay().height() > 0) {
+            viewWidth = context.overlay().width();
+            viewHeight = context.overlay().height();
+        }
         uboScratch.clear();
-        uboScratch.putFloat(window.framebufferWidth()).putFloat(window.framebufferHeight()).putFloat(0.0f).putFloat(0.0f);
+        uboScratch.putFloat(viewWidth).putFloat(viewHeight).putFloat(0.0f).putFloat(0.0f);
         uboScratch.putFloat(1.0f).putFloat(1.0f).putFloat(1.0f).putFloat(1.0f);
         uboScratch.flip();
         backend.writeBuffer(textUbo, uboScratch, 0L);

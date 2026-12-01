@@ -287,7 +287,9 @@ public final class UiRenderSystem implements RenderSystem, UiPainter {
 
     private void collectAnyCanvas(UiCanvas canvas, FrameBuilder frame, RenderContext context) {
         if (!canvas.inWorld()) {
-            collectCanvas(canvas);
+            if (context.overlay().screenInterface()) {
+                collectCanvas(canvas);
+            }
             return;
         }
         context.primaryCamera().ifPresent(camera ->
