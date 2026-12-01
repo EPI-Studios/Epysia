@@ -33,6 +33,7 @@ public final class ShaderNodes {
     public static final String INPUT_SCENE_COLOR = "shader.input.sceneColor";
     public static final String INPUT_SCREEN_UV = "shader.input.screenUv";
     public static final String INPUT_VIEW_DIRECTION = "shader.input.viewDirection";
+    public static final String INPUT_FRONT_FACING = "shader.input.frontFacing";
     public static final String SCENE_COLOR_AT = "shader.scene.colorAt";
     public static final String SCENE_DEPTH_BEHIND = "shader.scene.depthBehind";
     public static final String SCENE_WORLD_POSITION_AT = "shader.scene.worldPositionAt";
@@ -82,6 +83,8 @@ public final class ShaderNodes {
     public static final String LENGTH = "shader.vector.length";
     public static final String DISTANCE = "shader.vector.distance";
     public static final String SIMPLEX_NOISE = "shader.noise.simplex";
+    public static final String FRACTAL_NOISE = "shader.noise.fractalValue";
+    public static final String GERSTNER_WAVE = "shader.effect.gerstnerWave";
     public static final String FRESNEL = "shader.effect.fresnel";
     public static final String RIM = "shader.effect.rim";
     public static final String PANNER = "shader.effect.panner";
@@ -117,6 +120,15 @@ public final class ShaderNodes {
     public static final String NORMAL_PIN = "Normal";
     public static final String POSITION_PIN = "Position";
     public static final String SCALE_PIN = "Scale";
+    public static final String OCTAVES_PIN = "Octaves";
+    public static final String LACUNARITY_PIN = "Lacunarity";
+    public static final String GAIN_PIN = "Gain";
+    public static final String WAVE_PIN = "Wave";
+    public static final String TIME_PIN = "Time";
+    public static final String STEEPNESS_SCALE_PIN = "Steepness Scale";
+    public static final String DISPLACEMENT_PIN = "Displacement";
+    public static final String TANGENT_PIN = "Tangent";
+    public static final String BINORMAL_PIN = "Binormal";
 
     public static final String NAME_SETTING = "parameterName";
     public static final String PATH_SETTING = "path";
@@ -151,6 +163,14 @@ public final class ShaderNodes {
             Map.entry(CLAMP + "|Max", 1.0f),
             Map.entry(POWER + "|Exponent", 2.0f),
             Map.entry(SIMPLEX_NOISE + "|Scale", 1.0f),
+            Map.entry(FRACTAL_NOISE + "|" + SCALE_PIN, 1.0f),
+            Map.entry(FRACTAL_NOISE + "|" + OCTAVES_PIN, 4.0f),
+            Map.entry(FRACTAL_NOISE + "|" + LACUNARITY_PIN, 2.0f),
+            Map.entry(FRACTAL_NOISE + "|" + GAIN_PIN, 0.5f),
+            Map.entry(GERSTNER_WAVE + "|" + WAVE_PIN, new Vector4f(1.0f, 0.0f, 0.25f, 10.0f)),
+            Map.entry(GERSTNER_WAVE + "|" + STEEPNESS_SCALE_PIN, 1.0f),
+            Map.entry(GERSTNER_WAVE + "|" + TANGENT_PIN, new Vector3f(1.0f, 0.0f, 0.0f)),
+            Map.entry(GERSTNER_WAVE + "|" + BINORMAL_PIN, new Vector3f(0.0f, 0.0f, 1.0f)),
             Map.entry(FRESNEL + "|Power", 5.0f),
             Map.entry(RIM + "|Power", 3.0f),
             Map.entry(RIM + "|Direction", new Vector3f(0.0f, 1.0f, 0.0f)),
@@ -167,7 +187,7 @@ public final class ShaderNodes {
             Map.entry(CONSTANT_COLOR + "|" + VALUE_PIN, new Vector4f(1.0f, 1.0f, 1.0f, 1.0f)));
 
     private static final Set<String> UV_DEFAULT_NODES = Set.of(
-            TEXTURE_SAMPLE, PARAMETER_TEXTURE, PANNER, TILING_AND_OFFSET, ROTATOR, SIMPLEX_NOISE);
+            TEXTURE_SAMPLE, PARAMETER_TEXTURE, PANNER, TILING_AND_OFFSET, ROTATOR, SIMPLEX_NOISE, FRACTAL_NOISE);
 
     private ShaderNodes() {
     }
@@ -188,7 +208,8 @@ public final class ShaderNodes {
     public static boolean isSurfaceOnly(String typeKey) {
         return typeKey.equals(INPUT_WORLD_POSITION) || typeKey.equals(INPUT_WORLD_NORMAL)
                 || typeKey.equals(INPUT_LOCAL_POSITION) || typeKey.equals(FRESNEL)
-                || typeKey.equals(RIM) || typeKey.equals(OUTPUT_SURFACE);
+                || typeKey.equals(RIM) || typeKey.equals(OUTPUT_SURFACE)
+                || typeKey.equals(INPUT_FRONT_FACING);
     }
 
     public static boolean isPostOnly(String typeKey) {
@@ -239,6 +260,7 @@ public final class ShaderNodes {
         registry.register(input(INPUT_SCREEN_PIXEL, "Screen Pixel", PinType.VECTOR2));
         registry.register(input(INPUT_SCREEN_UV, "Screen UV", PinType.VECTOR2));
         registry.register(input(INPUT_VIEW_DIRECTION, "View Direction", PinType.VECTOR3));
+        registry.register(input(INPUT_FRONT_FACING, "Front Facing", PinType.FLOAT));
     }
 
     private static void registerScene(GraphNodeRegistry registry) {
@@ -339,6 +361,12 @@ public final class ShaderNodes {
         registry.register(node(SIMPLEX_NOISE, "Simplex Noise 2D", CATEGORY_EFFECT,
                 List.of(new PinDefinition(UV_PIN, PinType.VECTOR2), new PinDefinition("Scale", PinType.FLOAT)),
                 List.of(new PinDefinition(RESULT_PIN, PinType.FLOAT)), List.of()));
+        registry.register(node(FRACTAL_NOISE, "Fractal Value Noise 2D", CATEGORY_EFFECT,
+                List.of(new PinDefinition(UV_PIN, PinType.VECTOR2), new PinDefinition(SCALE_PIN, PinType.FLOAT),
+                        new PinDefinition(OCTAVES_PIN, PinType.FLOAT),
+                        new PinDefinition(LACUNARITY_PIN, PinType.FLOAT),
+                        new PinDefinition(GAIN_PIN, PinType.FLOAT)),
+                List.of(new PinDefinition(RESULT_PIN, PinType.FLOAT)), List.of()));
         registry.register(node(FRESNEL, "Fresnel", CATEGORY_EFFECT,
                 List.of(new PinDefinition("Power", PinType.FLOAT)),
                 List.of(new PinDefinition(RESULT_PIN, PinType.FLOAT)), List.of()));
@@ -352,6 +380,19 @@ public final class ShaderNodes {
                         new PinDefinition("Edge Color", PinType.VECTOR3)),
                 List.of(new PinDefinition(ALPHA_PIN, PinType.FLOAT),
                         new PinDefinition(EDGE_EMISSIVE_PIN, PinType.VECTOR3)),
+                List.of()));
+        registry.register(node(GERSTNER_WAVE, "Gerstner Wave", CATEGORY_EFFECT,
+                List.of(new PinDefinition(WAVE_PIN, PinType.VECTOR4),
+                        new PinDefinition(POSITION_PIN, PinType.VECTOR2),
+                        new PinDefinition(TIME_PIN, PinType.FLOAT),
+                        new PinDefinition(STEEPNESS_SCALE_PIN, PinType.FLOAT),
+                        new PinDefinition(DISPLACEMENT_PIN, PinType.VECTOR3),
+                        new PinDefinition(TANGENT_PIN, PinType.VECTOR3),
+                        new PinDefinition(BINORMAL_PIN, PinType.VECTOR3)),
+                List.of(new PinDefinition(DISPLACEMENT_PIN, PinType.VECTOR3),
+                        new PinDefinition(TANGENT_PIN, PinType.VECTOR3),
+                        new PinDefinition(BINORMAL_PIN, PinType.VECTOR3),
+                        new PinDefinition(NORMAL_PIN, PinType.VECTOR3)),
                 List.of()));
     }
 

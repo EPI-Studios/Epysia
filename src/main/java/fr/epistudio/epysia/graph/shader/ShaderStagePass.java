@@ -25,6 +25,8 @@ final class ShaderStagePass {
 
     private static final String DITHER_FUNCTION_NAME = "graphDitherThreshold";
     private static final String HASH_FUNCTION_NAME = "graphHash12";
+    private static final String FRACTAL_NOISE_FUNCTION_NAME = "graphFractalValueNoise";
+    private static final String GERSTNER_FUNCTION_NAME = "graphGerstnerWave";
 
     private static final String CUSTOM_FUNCTION_PREFIX = "graphCustomFunction";
     private static final String POST_SAMPLER_PREFIX = "graphTexture";
@@ -204,6 +206,8 @@ final class ShaderStagePass {
             case ShaderNodes.INPUT_SCREEN_UV -> Optional.of(fragmentOnly(key, PinType.VECTOR2, "screenUv()"));
             case ShaderNodes.INPUT_VIEW_DIRECTION -> Optional.of(
                     fragmentOnly(key, PinType.VECTOR3, "viewDirection"));
+            case ShaderNodes.INPUT_FRONT_FACING -> Optional.of(
+                    fragmentOnly(key, PinType.FLOAT, "(gl_FrontFacing ? 1.0 : 0.0)"));
             default -> Optional.empty();
         };
     }
@@ -559,6 +563,8 @@ final class ShaderStagePass {
     private boolean emitEffect(GraphNode node, String key) {
         return switch (key) {
             case ShaderNodes.SIMPLEX_NOISE -> emitNoise(node);
+            case ShaderNodes.FRACTAL_NOISE -> emitFractalNoise(node);
+            case ShaderNodes.GERSTNER_WAVE -> emitGerstnerWave(node);
             case ShaderNodes.FRESNEL -> emitFresnel(node);
             case ShaderNodes.RIM -> emitRim(node);
             case ShaderNodes.PANNER -> emitPanner(node);
@@ -576,6 +582,45 @@ final class ShaderStagePass {
         store(node, ShaderNodes.RESULT_PIN, PinType.FLOAT,
                 "graphSimplexNoise(" + uv.code() + " * " + scale.code() + ")");
         return true;
+    }
+
+    private boolean emitFractalNoise(GraphNode node) {
+        ShaderExpression uv = inputExpression(node, new PinDefinition(ShaderNodes.UV_PIN, PinType.VECTOR2));
+        ShaderExpression scale = inputExpression(node, new PinDefinition(ShaderNodes.SCALE_PIN, PinType.FLOAT));
+        ShaderExpression octaves = inputExpression(node,
+                new PinDefinition(ShaderNodes.OCTAVES_PIN, PinType.FLOAT));
+        ShaderExpression lacunarity = inputExpression(node,
+                new PinDefinition(ShaderNodes.LACUNARITY_PIN, PinType.FLOAT));
+        ShaderExpression gain = inputExpression(node, new PinDefinition(ShaderNodes.GAIN_PIN, PinType.FLOAT));
+        shared.declare(FRACTAL_NOISE_FUNCTION_NAME, ShaderSnippets.line("graph/fractal_value_noise.glsl"));
+        store(node, ShaderNodes.RESULT_PIN, PinType.FLOAT, FRACTAL_NOISE_FUNCTION_NAME + "(" + uv.code()
+                + " * " + scale.code() + ", " + octaves.code() + ", " + lacunarity.code() + ", "
+                + gain.code() + ")");
+        return true;
+    }
+
+    private boolean emitGerstnerWave(GraphNode node) {
+        ShaderExpression wave = inputExpression(node, new PinDefinition(ShaderNodes.WAVE_PIN, PinType.VECTOR4));
+        ShaderExpression position = inputExpression(node,
+                new PinDefinition(ShaderNodes.POSITION_PIN, PinType.VECTOR2));
+        ShaderExpression time = inputExpression(node, new PinDefinition(ShaderNodes.TIME_PIN, PinType.FLOAT));
+        ShaderExpression steepnessScale = inputExpression(node,
+                new PinDefinition(ShaderNodes.STEEPNESS_SCALE_PIN, PinType.FLOAT));
+        ShaderExpression displacement = accumulator(node, ShaderNodes.DISPLACEMENT_PIN);
+        ShaderExpression tangent = accumulator(node, ShaderNodes.TANGENT_PIN);
+        ShaderExpression binormal = accumulator(node, ShaderNodes.BINORMAL_PIN);
+        shared.declare(GERSTNER_FUNCTION_NAME, ShaderSnippets.line("graph/gerstner_wave.glsl"));
+        appendStatement(GERSTNER_FUNCTION_NAME + "(" + wave.code() + ", " + position.code() + ", "
+                + time.code() + ", " + steepnessScale.code() + ", " + displacement.code() + ", "
+                + tangent.code() + ", " + binormal.code() + ");");
+        store(node, ShaderNodes.NORMAL_PIN, PinType.VECTOR3,
+                "normalize(cross(" + binormal.code() + ", " + tangent.code() + "))");
+        return true;
+    }
+
+    private ShaderExpression accumulator(GraphNode node, String pinName) {
+        ShaderExpression start = inputExpression(node, new PinDefinition(pinName, PinType.VECTOR3));
+        return store(node, pinName, PinType.VECTOR3, start.code());
     }
 
     private boolean emitFresnel(GraphNode node) {
