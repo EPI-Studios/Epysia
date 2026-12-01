@@ -418,6 +418,8 @@ public final class PostProcessSystem implements RenderSystem {
         stageConfigurer.publishSceneTexture(SceneTexture.SCENE_DEPTH, sceneDepthTexture);
         if (prepassWritesDepth) {
             stageConfigurer.publishSceneTexture(SceneTexture.SCENE_NORMAL, sceneNormalTexture);
+        } else {
+            stageConfigurer.withdrawSceneTexture(SceneTexture.SCENE_NORMAL);
         }
     }
 

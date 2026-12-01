@@ -19,6 +19,9 @@ public interface StageConfigurer {
     default void publishSceneTexture(SceneTexture slot, TextureHandle texture) {
     }
 
+    default void withdrawSceneTexture(SceneTexture slot) {
+    }
+
     default Optional<AssetRegistry> assetRegistry() {
         return Optional.empty();
     }

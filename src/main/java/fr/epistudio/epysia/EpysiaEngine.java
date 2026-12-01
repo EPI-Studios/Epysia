@@ -528,6 +528,11 @@ public final class EpysiaEngine implements StageConfigurer, EngineServices, Scen
     }
 
     @Override
+    public void withdrawSceneTexture(SceneTexture slot) {
+        sceneTextures.remove(slot);
+    }
+
+    @Override
     public Optional<TextureHandle> sceneTexture(SceneTexture slot) {
         return Optional.ofNullable(sceneTextures.get(slot));
     }
