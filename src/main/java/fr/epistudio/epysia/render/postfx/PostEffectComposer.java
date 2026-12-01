@@ -13,7 +13,8 @@ public final class PostEffectComposer {
     public static final int SCENE_DEPTH_BINDING = 1;
     public static final int FRAME_UNIFORM_BINDING = 2;
     public static final int USER_UNIFORM_BINDING = 3;
-    public static final int FIRST_SAMPLER_BINDING = 4;
+    public static final int SCENE_NORMAL_BINDING = 4;
+    public static final int FIRST_SAMPLER_BINDING = 5;
     public static final int FRAME_UNIFORM_SIZE = 96;
     public static final int FRAME_INVERSE_VIEW_PROJECTION_OFFSET = 32;
 

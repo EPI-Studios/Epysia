@@ -160,6 +160,7 @@ public final class PostProcessSystem implements RenderSystem {
         bloom.initialize(backend, sceneColorTexture, width, height);
         effectChain.initialize(backend);
         effectChain.configure(sceneColorTexture, sceneDepthTexture, ldrColorTexture, width, height);
+        effectChain.setSceneNormal(activeNormalTexture());
         createBindings();
         bindStageTargets();
         configurer.bindStagePreparation(RenderPasses.POST, this::runPostPasses);
@@ -180,6 +181,7 @@ public final class PostProcessSystem implements RenderSystem {
         ssao.onResize(sceneDepthTexture, activeNormalTexture(), targetWidth, targetHeight);
         bloom.onResize(sceneColorTexture, targetWidth, targetHeight);
         effectChain.configure(sceneColorTexture, sceneDepthTexture, ldrColorTexture, targetWidth, targetHeight);
+        effectChain.setSceneNormal(activeNormalTexture());
         createBindings();
         bindStageTargets();
     }
@@ -558,6 +560,7 @@ public final class PostProcessSystem implements RenderSystem {
             publishSceneTextures();
             bindStageTargets();
             ssao.onResize(sceneDepthTexture, activeNormalTexture(), targetWidth, targetHeight);
+            effectChain.setSceneNormal(activeNormalTexture());
             backend.destroy(tonemapBindings);
             backend.destroy(antiAliasBindings);
             createBindings();

@@ -284,10 +284,10 @@ public final class MeshRenderSystem implements RenderSystem, ProfiledRenderSyste
         this.shaderWatcher = shaderWatcher;
         this.depthPrepassVariants = new SurfaceShadowVariants(shaderLoader, shaderWatcher, logger,
                 DEPTH_PREPASS_VERTEX_PATH, DEPTH_PREPASS_FRAGMENT_PATH,
-                RenderState.OPAQUE_3D.withoutColorWrite(), this::invalidateShadowCaches);
+                RenderState.OPAQUE_3D, this::invalidateShadowCaches);
         this.maskedDepthPrepassVariants = new SurfaceShadowVariants(shaderLoader, shaderWatcher, logger,
                 MASKED_DEPTH_PREPASS_VERTEX_PATH, MASKED_DEPTH_PREPASS_FRAGMENT_PATH,
-                RenderState.OPAQUE_3D.withoutColorWrite(), this::invalidateShadowCaches, true);
+                RenderState.OPAQUE_3D, this::invalidateShadowCaches, true);
         this.surfaceTimeDependence = new SurfaceTimeDependence(shaderLoader, logger);
         this.shadowCascades = new CascadedShadowMaps(shaderLoader, shaderWatcher, logger,
                 shadowStatistics, this::invalidateShadowCaches);

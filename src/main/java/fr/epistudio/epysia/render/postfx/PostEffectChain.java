@@ -85,6 +85,7 @@ public final class PostEffectChain {
     private final Matrix4f inverseViewProjection = new Matrix4f();
     private TextureHandle sceneColorTexture;
     private TextureHandle sceneDepthTexture;
+    private TextureHandle sceneNormalTexture;
     private TextureHandle ldrColorTexture;
     private int targetWidth;
     private int targetHeight;
@@ -118,6 +119,11 @@ public final class PostEffectChain {
         this.targetWidth = width;
         this.targetHeight = height;
         chainOutputs.clear();
+        rebuildRequested = true;
+    }
+
+    public void setSceneNormal(TextureHandle sceneNormal) {
+        this.sceneNormalTexture = sceneNormal;
         rebuildRequested = true;
     }
 
@@ -289,6 +295,7 @@ public final class PostEffectChain {
         List<BindingSlot> slots = new ArrayList<>();
         slots.add(new BindingSlot(PostEffectComposer.SCENE_COLOR_BINDING, BindingType.SAMPLED_TEXTURE_2D));
         slots.add(new BindingSlot(PostEffectComposer.SCENE_DEPTH_BINDING, BindingType.SAMPLED_TEXTURE_2D));
+        slots.add(new BindingSlot(PostEffectComposer.SCENE_NORMAL_BINDING, BindingType.SAMPLED_TEXTURE_2D));
         slots.add(new BindingSlot(PostEffectComposer.FRAME_UNIFORM_BINDING, BindingType.UNIFORM_BUFFER));
         slots.add(new BindingSlot(PostEffectComposer.USER_UNIFORM_BINDING, BindingType.UNIFORM_BUFFER));
         for (int index = 0; index < parsed.samplerDeclarations().size(); index++) {
@@ -303,6 +310,8 @@ public final class PostEffectChain {
         List<Binding> bindings = new ArrayList<>();
         bindings.add(new Binding(PostEffectComposer.SCENE_COLOR_BINDING, new SampledTextureBinding(input)));
         bindings.add(new Binding(PostEffectComposer.SCENE_DEPTH_BINDING, new SampledTextureBinding(sceneDepthTexture)));
+        TextureHandle normal = sceneNormalTexture != null ? sceneNormalTexture : fallbackTexture;
+        bindings.add(new Binding(PostEffectComposer.SCENE_NORMAL_BINDING, new SampledTextureBinding(normal)));
         bindings.add(new Binding(PostEffectComposer.FRAME_UNIFORM_BINDING,
                 UniformBufferBinding.whole(frameUniformBuffer, PostEffectComposer.FRAME_UNIFORM_SIZE)));
         bindings.add(new Binding(PostEffectComposer.USER_UNIFORM_BINDING,
