@@ -18,6 +18,7 @@ import org.lwjgl.glfw.GLFWScrollCallback;
 import org.lwjgl.glfw.GLFWWindowSizeCallback;
 import org.lwjgl.system.MemoryStack;
 
+import java.nio.DoubleBuffer;
 import java.nio.IntBuffer;
 
 import static org.lwjgl.glfw.GLFW.GLFW_CLIENT_API;
@@ -69,7 +70,19 @@ import static org.lwjgl.glfw.GLFW.glfwSwapInterval;
 import static org.lwjgl.glfw.GLFW.glfwTerminate;
 import static org.lwjgl.glfw.GLFW.glfwWindowHint;
 import static org.lwjgl.glfw.GLFW.glfwWindowShouldClose;
+import static org.lwjgl.glfw.GLFW.GLFW_DECORATED;
+import static org.lwjgl.glfw.GLFW.GLFW_FLOATING;
+import static org.lwjgl.glfw.GLFW.glfwGetCursorPos;
+import static org.lwjgl.glfw.GLFW.glfwGetMonitorWorkarea;
+import static org.lwjgl.glfw.GLFW.glfwGetPrimaryMonitor;
+import static org.lwjgl.glfw.GLFW.glfwGetVideoMode;
+import static org.lwjgl.glfw.GLFW.glfwGetWindowPos;
+import static org.lwjgl.glfw.GLFW.glfwSetWindowAttrib;
+import static org.lwjgl.glfw.GLFW.glfwSetWindowPos;
+import static org.lwjgl.glfw.GLFW.glfwSetWindowSize;
 import org.lwjgl.glfw.GLFW;
+import org.lwjgl.glfw.GLFWVidMode;
+import org.joml.Vector2f;
 
 public final class Window implements RenderSurface {
     private static final String NATIVE_WAYLAND_PROPERTY = "epysia.window.nativeWayland";
@@ -229,7 +242,7 @@ public final class Window implements RenderSurface {
         glfwInitHint(GLFW_PLATFORM, GLFW_PLATFORM_X11);
     }
 
-    private void applyWindowHints() {
+    static void applyWindowHints() {
         glfwDefaultWindowHints();
         glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE);
         glfwWindowHint(GLFW_RESIZABLE, GLFW_TRUE);
@@ -376,6 +389,89 @@ public final class Window implements RenderSurface {
 
     public long handle() {
         return handle;
+    }
+
+    public int x() {
+        return position()[0];
+    }
+
+    public int y() {
+        return position()[1];
+    }
+
+    private int[] position() {
+        if (headless || handle == 0L) {
+            return new int[] {0, 0};
+        }
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            IntBuffer xBuffer = stack.mallocInt(1);
+            IntBuffer yBuffer = stack.mallocInt(1);
+            glfwGetWindowPos(handle, xBuffer, yBuffer);
+            return new int[] {xBuffer.get(0), yBuffer.get(0)};
+        }
+    }
+
+    public void setPosition(int x, int y) {
+        if (!headless && handle != 0L) {
+            glfwSetWindowPos(handle, x, y);
+        }
+    }
+
+    public void setSize(int newWidth, int newHeight) {
+        if (headless || handle == 0L) {
+            return;
+        }
+        if (newWidth == width && newHeight == height) {
+            return;
+        }
+        glfwSetWindowSize(handle, newWidth, newHeight);
+        refreshWindowSize();
+        refreshFramebufferSize();
+        framebufferResized = true;
+    }
+
+    public void setDecorated(boolean decorated) {
+        if (!headless && handle != 0L) {
+            glfwSetWindowAttrib(handle, GLFW_DECORATED, decorated ? GLFW_TRUE : GLFW_FALSE);
+        }
+    }
+
+    public void setFloating(boolean floating) {
+        if (!headless && handle != 0L) {
+            glfwSetWindowAttrib(handle, GLFW_FLOATING, floating ? GLFW_TRUE : GLFW_FALSE);
+        }
+    }
+
+    public Vector2f cursorScreenPosition() {
+        if (headless || handle == 0L) {
+            return new Vector2f();
+        }
+        int[] origin = position();
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            DoubleBuffer xBuffer = stack.mallocDouble(1);
+            DoubleBuffer yBuffer = stack.mallocDouble(1);
+            glfwGetCursorPos(handle, xBuffer, yBuffer);
+            return new Vector2f((float) (origin[0] + xBuffer.get(0)), (float) (origin[1] + yBuffer.get(0)));
+        }
+    }
+
+    public ScreenArea workArea() {
+        if (headless || handle == 0L) {
+            return new ScreenArea(0, 0, width, height);
+        }
+        long monitor = glfwGetPrimaryMonitor();
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            IntBuffer xBuffer = stack.mallocInt(1);
+            IntBuffer yBuffer = stack.mallocInt(1);
+            IntBuffer widthBuffer = stack.mallocInt(1);
+            IntBuffer heightBuffer = stack.mallocInt(1);
+            glfwGetMonitorWorkarea(monitor, xBuffer, yBuffer, widthBuffer, heightBuffer);
+            if (widthBuffer.get(0) > 0 && heightBuffer.get(0) > 0) {
+                return new ScreenArea(xBuffer.get(0), yBuffer.get(0), widthBuffer.get(0), heightBuffer.get(0));
+            }
+        }
+        GLFWVidMode mode = glfwGetVideoMode(monitor);
+        return new ScreenArea(0, 0, mode.width(), mode.height());
     }
 
     public int width() {
