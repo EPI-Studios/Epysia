@@ -1068,6 +1068,9 @@ public final class GraphEditorView {
         }
         debugInstance.ifPresent(instance -> renderTitleDebug(node, instance));
         ImNodes.endNodeTitleBar();
+        if (registry.find(node.typeKey()).isEmpty()) {
+            Texts.muted(I18n.translate(TextKey.EDITOR_GRAPH_EDITOR_VIEW_UNKNOWN_NODE_TYPE));
+        }
         renderInputPins(graph, node);
         renderOutputPins(graph, node);
         if (!navigation.lowDetail()) {
