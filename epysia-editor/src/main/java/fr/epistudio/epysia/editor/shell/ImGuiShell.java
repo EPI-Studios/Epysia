@@ -28,6 +28,8 @@ import static org.lwjgl.opengl.GL11.GL_COLOR_BUFFER_BIT;
 import static org.lwjgl.opengl.GL11.glClear;
 import static org.lwjgl.opengl.GL11.glClearColor;
 import static org.lwjgl.opengl.GL11.glViewport;
+import static org.lwjgl.opengl.GL30.GL_FRAMEBUFFER;
+import static org.lwjgl.opengl.GL30.glBindFramebuffer;
 
 public final class ImGuiShell {
 
@@ -262,6 +264,7 @@ public final class ImGuiShell {
         int[] width = new int[1];
         int[] height = new int[1];
         GLFW.glfwGetFramebufferSize(windowHandle, width, height);
+        glBindFramebuffer(GL_FRAMEBUFFER, 0);
         glViewport(0, 0, width[0], height[0]);
         glClearColor(CLEAR_RED, CLEAR_GREEN, CLEAR_BLUE, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT);
