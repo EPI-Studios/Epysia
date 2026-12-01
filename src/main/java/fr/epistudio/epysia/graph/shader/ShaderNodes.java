@@ -90,6 +90,9 @@ public final class ShaderNodes {
     public static final String DISSOLVE = "shader.effect.dissolve";
     public static final String PARAMETER_FLOAT = "shader.parameter.float";
     public static final String PARAMETER_COLOR = "shader.parameter.color";
+    public static final String PARAMETER_VECTOR2 = "shader.parameter.vector2";
+    public static final String PARAMETER_VECTOR3 = "shader.parameter.vector3";
+    public static final String PARAMETER_VECTOR4 = "shader.parameter.vector4";
     public static final String PARAMETER_TEXTURE = "shader.parameter.texture";
     public static final String PARAMETER_BOOL = "shader.parameter.bool";
     public static final String CUSTOM_CODE = "shader.custom.code";
@@ -375,6 +378,9 @@ public final class ShaderNodes {
                 List.of(new PinDefinition(VALUE_PIN, PinType.VECTOR4)),
                 List.of(new PinDefinition(RESULT_PIN, PinType.VECTOR4)),
                 List.of(new NodeSetting(NAME_SETTING, SettingKind.TEXT, "myColor"))));
+        registry.register(vectorParameter(PARAMETER_VECTOR2, "Vector2 Parameter", PinType.VECTOR2, "myVector2"));
+        registry.register(vectorParameter(PARAMETER_VECTOR3, "Vector3 Parameter", PinType.VECTOR3, "myVector3"));
+        registry.register(vectorParameter(PARAMETER_VECTOR4, "Vector4 Parameter", PinType.VECTOR4, "myVector4"));
         registry.register(node(PARAMETER_BOOL, "Bool Parameter", CATEGORY_PARAMETER,
                 List.of(new PinDefinition(VALUE_PIN, PinType.FLOAT)),
                 List.of(new PinDefinition(RESULT_PIN, PinType.FLOAT)),
@@ -384,6 +390,14 @@ public final class ShaderNodes {
                 List.of(new PinDefinition(RGBA_PIN, PinType.VECTOR4)),
                 List.of(new NodeSetting(NAME_SETTING, SettingKind.TEXT, "myTexture"),
                         new NodeSetting(PATH_SETTING, SettingKind.ASSET_PATH, ""))));
+    }
+
+    private static NodeDefinition vectorParameter(String typeKey, String displayName, PinType type,
+                                                  String defaultName) {
+        return node(typeKey, displayName, CATEGORY_PARAMETER,
+                List.of(new PinDefinition(VALUE_PIN, type)),
+                List.of(new PinDefinition(RESULT_PIN, type)),
+                List.of(new NodeSetting(NAME_SETTING, SettingKind.TEXT, defaultName)));
     }
 
     private static void registerCustom(GraphNodeRegistry registry) {

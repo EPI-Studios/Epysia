@@ -396,6 +396,7 @@ public enum TextKey {
     EDITOR_GRAPH_EDITOR_VIEW_UNNAMED("editor.graph-editor-view.unnamed"),
     EDITOR_GRAPH_EDITOR_VIEW_PARAMETER_FLOAT("editor.graph-editor-view.parameter.float"),
     EDITOR_GRAPH_EDITOR_VIEW_PARAMETER_COLOR("editor.graph-editor-view.parameter.color"),
+    EDITOR_GRAPH_EDITOR_VIEW_PARAMETER_VECTOR("editor.graph-editor-view.parameter.vector"),
     EDITOR_GRAPH_EDITOR_VIEW_PARAMETER_TEXTURE("editor.graph-editor-view.parameter.texture"),
     EDITOR_GRAPH_EDITOR_VIEW_EXPOSED("editor.graph-editor-view.exposed"),
     EDITOR_GRAPH_EDITOR_VIEW_REMOVE("editor.graph-editor-view.remove"),

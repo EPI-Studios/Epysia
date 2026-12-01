@@ -666,6 +666,8 @@ public final class GraphEditorView {
         String kind = switch (node.typeKey()) {
             case ShaderNodes.PARAMETER_FLOAT -> I18n.translate(TextKey.EDITOR_GRAPH_EDITOR_VIEW_PARAMETER_FLOAT);
             case ShaderNodes.PARAMETER_COLOR -> I18n.translate(TextKey.EDITOR_GRAPH_EDITOR_VIEW_PARAMETER_COLOR);
+            case ShaderNodes.PARAMETER_VECTOR2, ShaderNodes.PARAMETER_VECTOR3, ShaderNodes.PARAMETER_VECTOR4 ->
+                    I18n.translate(TextKey.EDITOR_GRAPH_EDITOR_VIEW_PARAMETER_VECTOR);
             default -> I18n.translate(TextKey.EDITOR_GRAPH_EDITOR_VIEW_PARAMETER_TEXTURE);
         };
         return (name.isEmpty() ? I18n.translate(TextKey.EDITOR_GRAPH_EDITOR_VIEW_UNNAMED) : name)

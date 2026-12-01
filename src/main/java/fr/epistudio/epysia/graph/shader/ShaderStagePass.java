@@ -661,6 +661,9 @@ final class ShaderStagePass {
             case ShaderNodes.PARAMETER_BOOL -> emitBoolParameter(node);
             case ShaderNodes.PARAMETER_FLOAT -> emitValueParameter(node, PinType.FLOAT);
             case ShaderNodes.PARAMETER_COLOR -> emitValueParameter(node, PinType.VECTOR4);
+            case ShaderNodes.PARAMETER_VECTOR2 -> emitValueParameter(node, PinType.VECTOR2);
+            case ShaderNodes.PARAMETER_VECTOR3 -> emitValueParameter(node, PinType.VECTOR3);
+            case ShaderNodes.PARAMETER_VECTOR4 -> emitValueParameter(node, PinType.VECTOR4);
             case ShaderNodes.PARAMETER_TEXTURE -> emitTextureParameter(node);
             default -> false;
         };
@@ -694,9 +697,24 @@ final class ShaderStagePass {
         if (type == PinType.FLOAT) {
             return floatText(GraphValues.asFloat(value));
         }
-        Vector4f vector = GraphValues.asVector4(value);
-        return floatText(vector.x) + "," + floatText(vector.y) + ","
-                + floatText(vector.z) + "," + floatText(vector.w);
+        Vector4f vector = vectorComponents(value, type);
+        float[] components = {vector.x, vector.y, vector.z, vector.w};
+        List<String> parts = new ArrayList<>();
+        for (int index = 0; index < ShaderExpression.componentCount(type); index++) {
+            parts.add(floatText(components[index]));
+        }
+        return String.join(",", parts);
+    }
+
+    private static Vector4f vectorComponents(Object value, PinType type) {
+        return switch (type) {
+            case VECTOR2 -> {
+                Vector2f vector = GraphValues.asVector2(value);
+                yield new Vector4f(vector.x, vector.y, 0.0f, 0.0f);
+            }
+            case VECTOR3 -> new Vector4f(GraphValues.asVector(value), 0.0f);
+            default -> GraphValues.asVector4(value);
+        };
     }
 
     private void requireLiteralDefault(GraphNode node) {
